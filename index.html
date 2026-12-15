@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>封存档 · 只属于你</title>
+<style>
+  :root{
+    --ink:#2b2b2b; --sub:#8a8a8a; --line:#e6e2db; --bg:#faf8f4; --card:#fff;
+    --accent:#7a6a55; --danger:#a33;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Songti SC","SimSun",Georgia,serif;
+     padding:24px 14px 80px;
+  }
+  .wrap{width:100%; max-width:640px; margin:0 auto}
+  h1{font-size:22px; font-weight:normal; letter-spacing:2px; margin:0 0 6px}
+  .sub{color:var(--sub); font-size:13px; margin-bottom:24px; line-height:1.8}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:4px;
+    padding:18px; margin-bottom:14px;
+  }
+  label{display:block; font-size:13px; color:var(--sub); margin-bottom:6px}
+  input[type=password], input[type=text], textarea{
+    width:100%; border:1px solid var(--line); border-radius:3px;
+    padding:10px 12px; font-size:15px; font-family:inherit; color:var(--ink);
+    background:#fff; outline:none;
+  }
+  input:focus, textarea:focus{border-color:var(--accent)}
+  textarea{min-height:140px; line-height:1.9; resize:vertical}
+  input[type=text]{margin-bottom:10px}
+  .row{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; align-items:center}
+  button{
+    border:1px solid var(--accent); background:var(--accent); color:#fff;
+    padding:9px 18px; font-size:14px; border-radius:3px; cursor:pointer;
+    font-family:inherit; letter-spacing:1px;
+  }
+  button.ghost{background:#fff; color:var(--accent)}
+  button.tiny{padding:6px 12px; font-size:12px}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  .hint{font-size:12px; color:var(--sub); margin-top:10px; line-height:1.8}
+  .sealed{
+    padding:12px 0; border-bottom:1px dashed var(--line); font-size:14px;
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+  }
+  .sealed:last-child{border-bottom:none}
+  .title{font-size:15px; display:block; margin-bottom:3px}
+  .title.locked{color:var(--sub); letter-spacing:1px}
+  .meta{color:var(--sub); font-size:12px}
+  .ops{white-space:nowrap; padding-top:2px}
+  .link{color:var(--accent); cursor:pointer; font-size:13px; text-decoration:underline}
+  .danger{color:var(--danger)}
+  .empty{color:var(--sub); font-size:13px; padding:14px 0}
+  .status{font-size:13px; color:var(--accent); margin-top:10px; min-height:20px; line-height:1.7}
+  .reveal{margin-top:16px; padding-top:14px; border-top:1px solid var(--line); white-space:pre-wrap; line-height:2; font-size:15px}
+  .backup{border-top:1px solid var(--line); margin-top:16px; padding-top:14px}
+  .backup .hint{margin-top:8px}
+  .filehide{display:none}
+  .pick{
+    display:inline-block; border:1px dashed var(--line); border-radius:3px;
+    padding:8px 14px; font-size:13px; color:var(--sub); cursor:pointer;
+  }
+  .pick:hover{border-color:var(--accent); color:var(--accent)}
+  .attachlist{font-size:12px; color:var(--sub); margin-top:8px; line-height:1.9}
+  .attachlist .x{color:var(--danger); cursor:pointer; margin-left:6px}
+  .media{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px}
+  .media img{max-width:100%; border:1px solid var(--line); border-radius:3px}
+  .media .filelink{
+    display:inline-block; padding:8px 12px; border:1px solid var(--line);
+    border-radius:3px; font-size:13px; color:var(--accent); text-decoration:none;
+    background:#fff;
+  }
+  /* 待办 */
+  .duebar{
+    background:#fff4e5; border:1px solid #f2d3a0; color:#8a5a1a;
+    border-radius:4px; padding:10px 12px; font-size:13px; line-height:1.8;
+    margin-bottom:12px;
+  }
+  .duebar b{color:#7a4a12}
+  .todo{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+    padding:10px 0; border-bottom:1px dashed var(--line); font-size:14px;
+  }
+  .todo:last-child{border-bottom:none}
+  .todo .t{flex:1}
+  .todo .tt{display:block; margin-bottom:2px}
+  .todo .tt.done{text-decoration:line-through; color:var(--sub)}
+  .todo .meta{font-size:12px}
+  .todo .meta.over{color:#a33}
+  .todo .meta.today{color:#8a5a1a; font-weight:bold}
+  .todo .ops{white-space:nowrap}
+  .todo input[type=checkbox]{margin-right:8px; vertical-align:middle}
+  #errbar, #wxTip{max-width:640px; margin-left:auto; margin-right:auto}
+
+  /* ===== 轻量动态效果 ===== */
+  @keyframes xin-fade {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes xin-pop {
+    0%   { transform: scale(.92); opacity: .4; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  body { animation: xin-fade .35s ease both; }
+  .card { transition: box-shadow .25s ease, transform .25s ease; }
+  .card:hover { box-shadow: 0 4px 18px rgba(0,0,0,.06); }
+  button { transition: transform .12s ease, box-shadow .2s ease; }
+  button:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  button:active { transform: scale(.97); }
+  input:focus, textarea:focus, select:focus {
+    box-shadow: 0 0 0 3px rgba(122,106,85,.12);
+  }
+  .item {
+    animation: xin-fade .25s ease both;
+    transition: background .2s ease, transform .2s ease;
+  }
+  .item:hover { background: #fffdf8; transform: translateY(-1px); }
+  .item .t.done, .item .titleline.done { animation: xin-pop .25s ease; }
+  .progtrack > i, .track > i {
+    transition: width .7s cubic-bezier(.2,.8,.2,1);
+  }
+  /* 列表依次淡入（最多 8 项） */
+  .item:nth-child(2){animation-delay:.03s}
+  .item:nth-child(3){animation-delay:.06s}
+  .item:nth-child(4){animation-delay:.09s}
+  .item:nth-child(5){animation-delay:.12s}
+  .item:nth-child(6){animation-delay:.15s}
+  .item:nth-child(7){animation-delay:.18s}
+  .item:nth-child(8){animation-delay:.21s}
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important; transition: none !important;
+    }
+  }
+</style>
+<script>
+/* 老浏览器兼容层：缺 padStart 会直接抛错，导致整页空白 */
+if(!String.prototype.padStart){
+  String.prototype.padStart = function(len, pad){
+    var str = String(this);
+    pad = pad === undefined ? " " : String(pad);
+    while(str.length < len) str = pad + str;
+    return str;
+  };
+}
+if(!Array.prototype.find){
+  Array.prototype.find = function(fn){
+    for(var i = 0; i < this.length; i++) if(fn(this[i], i, this)) return this[i];
+    return undefined;
+  };
+}
+
+window.addEventListener("error", function(ev){
+  try{
+    var bar = document.getElementById("errbar");
+    if(!bar) return;
+    bar.style.display = "block";
+    var msg = ev.message || (ev.error && ev.error.message) || "未知错误";
+    if(msg === "Script error.") msg = "浏览器版本太旧，建议用 Chrome / Edge / 系统自带浏览器打开";
+    bar.textContent = "页面出错了：" + msg +
+      (ev.lineno ? "（第 " + ev.lineno + " 行）" : "");
+  }catch(e){}
+});
+window.addEventListener("unhandledrejection", function(ev){
+  try{
+    var bar = document.getElementById("errbar");
+    if(!bar) return;
+    bar.style.display = "block";
+    bar.textContent = "操作失败：" + ((ev.reason && ev.reason.message) || ev.reason || "未知原因");
+  }catch(e){}
+});
+</script>
+<style>
+  /* ===== 封存档主题：暖金 · 庄严 ===== */
+  :root{
+    --ink:#2a2118; --sub:#7d6f5a; --line:rgba(176,140,64,.30);
+    --bg:#fdfaf3; --card:#fffefa; --accent:#8a6a2a;
+    --danger:#b0442e; --warn:#9a6a12;
+  }
+  html { background:#faf5ea; }
+  body { background: transparent; color:#2a2118; }
+  body::before {
+    background:
+      radial-gradient(44% 44% at 12% 8%, rgba(240,200,130,.20), transparent 70%),
+      radial-gradient(40% 40% at 88% 12%, rgba(200,150,130,.10), transparent 70%),
+      radial-gradient(50% 50% at 50% 96%, rgba(130,120,180,.08), transparent 70%);
+    animation: seal-breathe 26s ease-in-out infinite alternate;
+  }
+  @keyframes seal-breathe { from { opacity:.85 } to { opacity:1 } }
+  body::after {
+    background-image: radial-gradient(rgba(176,140,64,.09) 1px, transparent 1px);
+    background-size: 30px 30px;
+    animation: cool-dots 70s linear infinite;
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    h1 {
+      background: linear-gradient(90deg,#3b2f5e,#8a6a2a,#3b2f5e);
+      background-size: 200% auto;
+      -webkit-background-clip: text; background-clip: text;
+      color: transparent;
+      animation: seal-title 16s linear infinite;
+      letter-spacing: 5px;
+    }
+  }
+  @keyframes seal-title { to { background-position: 200% center; } }
+  .sub, .lead { color:#7d6f5a; }
+  .card {
+    position: relative;
+    border-radius: 8px;
+    background:
+      linear-gradient(rgba(255,253,248,.95), rgba(255,253,248,.95)) padding-box,
+      linear-gradient(135deg, rgba(176,140,64,.65), rgba(176,140,64,.18) 45%, rgba(90,90,140,.28)) border-box;
+    border: 1px solid transparent;
+    box-shadow: 0 8px 26px rgba(120,95,50,.12), inset 0 1px 0 #fff;
+    color:#2a2118;
+  }
+  /* 四角金色角标 */
+  .card::before {
+    content:""; position:absolute; left:9px; top:9px; width:14px; height:14px;
+    border-left:1.5px solid rgba(176,140,64,.45);
+    border-top:1.5px solid rgba(176,140,64,.45);
+    border-radius:3px 0 0 0; pointer-events:none;
+  }
+  .card::after {
+    content:""; position:absolute; right:9px; bottom:9px; width:14px; height:14px;
+    border-right:1.5px solid rgba(176,140,64,.45);
+    border-bottom:1.5px solid rgba(176,140,64,.45);
+    border-radius:0 0 3px 0; pointer-events:none;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 34px rgba(120,95,50,.17), inset 0 1px 0 #fff;
+  }
+  input, textarea, select {
+    border-radius: 8px;
+    background: #fffdf8;
+    color:#2a2118;
+    border: 1px solid rgba(176,140,64,.42);
+  }
+  input::placeholder, textarea::placeholder { color:#a2967f; }
+  input:focus, textarea:focus, select:focus {
+    border-color:#b08c40;
+    box-shadow: 0 0 0 4px rgba(176,140,64,.16);
+  }
+  button {
+    background: linear-gradient(135deg,#3b2f5e,#5a4a8a);
+    color:#f3e7c8;
+    border: 1px solid rgba(200,170,90,.45);
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(60,50,100,.25), inset 0 1px 0 rgba(255,255,255,.12);
+    animation: none; letter-spacing: 1px;
+  }
+  button:hover { filter: brightness(1.1); box-shadow: 0 8px 22px rgba(60,50,100,.32); }
+  button.ghost, .ghost {
+    background: transparent; color:#5a4a8a;
+    border: 1px solid rgba(90,74,138,.5); box-shadow:none; animation:none;
+  }
+  a { color:#7a5f28; }
+  .item { border-left: none; background: transparent; }
+  .item:hover { background: rgba(176,140,64,.08); transform:none; }
+  .tag {
+    background: rgba(176,140,64,.12);
+    border-color: rgba(176,140,64,.4);
+    color:#6a521c; border-radius: 999px;
+  }
+  .duebar {
+    background: rgba(176,140,64,.12);
+    border-color: rgba(176,140,64,.4);
+    color:#7a5a12; border-radius: 8px;
+  }
+  .duebar b { color:#8a5a10; }
+  ::selection { background:#efe0b8; color:#2a2118; }
+  ::-webkit-scrollbar-thumb { background:#d9c79c; }
+</style>
+<style>
+  /* ===== 边缘可爱元素（悬停探头） ===== */
+  .edge-critters { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+  .edge-critters .critter {
+    position: fixed; font-size: 26px; line-height: 1; opacity: .5;
+    transition: transform .5s cubic-bezier(.34,1.56,.64,1), opacity .3s ease;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,.14));
+    pointer-events: auto; cursor: pointer; user-select: none;
+  }
+  .edge-critters .critter:hover { opacity: .96; }
+  .edge-critters .cl  { left: 6px;  top: 46%; transform: translate(-45%, 0); }
+  .edge-critters .cl:hover  { transform: translate(6px, 0) scale(1.25) rotate(-8deg); }
+  .edge-critters .cr  { right: 6px; top: 24%; transform: translate(45%, 0); }
+  .edge-critters .cr:hover  { transform: translate(-6px, 0) scale(1.25) rotate(8deg); }
+  .edge-critters .ct  { left: 8px;  top: 9%;  transform: translate(-45%, 0); }
+  .edge-critters .ct:hover  { transform: translate(4px, 0) scale(1.22) rotate(-6deg); }
+  .edge-critters .cb1 { left: 30%;  bottom: 6px; transform: translate(0, 45%); }
+  .edge-critters .cb1:hover { transform: translate(0, -6px) scale(1.25) rotate(6deg); }
+  .edge-critters .cb2 { right: 22%; bottom: 6px; transform: translate(0, 45%); }
+  .edge-critters .cb2:hover { transform: translate(0, -6px) scale(1.25) rotate(-6deg); }
+
+  /* 小气泡 */
+  .edge-critters .critter::after {
+    content: attr(data-tip);
+    position: absolute; white-space: nowrap;
+    font-size: 11px; letter-spacing: 1px; line-height: 1;
+    padding: 5px 9px; border-radius: 999px;
+    background: rgba(255,255,255,.92); color: #5a4a3a;
+    border: 1px solid rgba(120,100,80,.18);
+    box-shadow: 0 4px 14px rgba(0,0,0,.12);
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s ease, transform .3s ease;
+    transform: translateY(4px);
+  }
+  .edge-critters .critter:hover::after { opacity: 1; transform: translateY(0); }
+  .edge-critters .cl::after,
+  .edge-critters .ct::after { left: 130%; top: 50%; transform: translateY(-50%) translateX(-4px); }
+  .edge-critters .cl:hover::after,
+  .edge-critters .ct:hover::after { transform: translateY(-50%) translateX(0); }
+  .edge-critters .cr::after { right: 130%; top: 50%; transform: translateY(-50%) translateX(4px); }
+  .edge-critters .cr:hover::after { transform: translateY(-50%) translateX(0); }
+  .edge-critters .cb1::after,
+  .edge-critters .cb2::after { bottom: 130%; left: 50%; transform: translateX(-50%) translateY(4px); }
+  .edge-critters .cb1:hover::after,
+  .edge-critters .cb2:hover::after { transform: translateX(-50%) translateY(0); }
+
+  /* 只在有鼠标的桌面端显示；触屏不显示 */
+  @media (hover: none), (pointer: coarse) { .edge-critters { display: none !important; } }
+  @media (max-width: 760px) { .edge-critters { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) {
+    .edge-critters .critter, .edge-critters .critter::after { transition: none !important; }
+  }
+</style>
+<style>
+  /* ===== 节气徽章 & 面板 ===== */
+  #termBadge {
+    position: fixed; right: 12px; top: 10px; z-index: 60;
+    cursor: pointer; user-select: none;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+    font-size: 11.5px; letter-spacing: 2px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.62);
+    border: 1px solid rgba(140,120,90,.28);
+    color: #6b5c46;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    box-shadow: 0 2px 10px rgba(80,60,30,.10);
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  #termBadge:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(80,60,30,.16); }
+  #termBadge .tb-sub { font-size: 10px; opacity: .7; letter-spacing: 1px; }
+  #termPanel {
+    position: fixed; right: 12px; top: 58px; z-index: 61;
+    width: min(320px, calc(100vw - 24px));
+    padding: 12px; border-radius: 14px;
+    background: rgba(255,255,255,.95);
+    border: 1px solid rgba(140,120,90,.25);
+    box-shadow: 0 12px 40px rgba(80,60,30,.20);
+    color: #3a3128;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    animation: tp-in .22s ease both;
+  }
+  @keyframes tp-in { from { opacity:0; transform: translateY(-6px); } to { opacity:1; transform:none; } }
+  #termPanel[hidden] { display: none; }
+  #termPanel h4 {
+    margin: 0 0 9px; font-size: 13px; font-weight: 600; letter-spacing: 1px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  #termPanel .tp-auto {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid rgba(140,120,90,.35); background: transparent;
+    color: #6b5c46; cursor: pointer; animation: none; box-shadow: none;
+    letter-spacing: 0;
+  }
+  #termPanel .tp-auto:hover { background: rgba(140,120,90,.10); }
+  #termPanel .tp-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  #termPanel .tp-btn {
+    font-size: 11px; padding: 6px 2px; border-radius: 8px;
+    border: 1px solid rgba(140,120,90,.22);
+    background: rgba(255,255,255,.7);
+    color: #4a3f30; cursor: pointer; letter-spacing: 0;
+    animation: none; box-shadow: none; transition: all .18s ease;
+  }
+  #termPanel .tp-btn:hover { border-color: rgba(140,120,90,.6); background: #fff; transform: translateY(-1px); }
+  #termPanel .tp-btn.on {
+    background: linear-gradient(135deg,#8a6a2a,#c9a227);
+    color: #fff; border-color: transparent;
+  }
+  #termPanel .tp-note { margin-top: 9px; font-size: 10px; opacity: .6; line-height: 1.6; }
+  @media (max-width: 520px) {
+    #termBadge { font-size: 10.5px; padding: 5px 10px; }
+    #termPanel { top: 52px; }
+  }
+</style>
+<style>
+  /* ===== 标题积雪（冬季） ===== */
+  html[data-season="winter"] h1 { position: relative; display: inline-block; }
+  html[data-season="winter"] h1::after {
+    content: "";
+    position: absolute;
+    left: -6px; right: -6px; top: -15px; height: 18px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30' preserveAspectRatio='none'><path d='M0 24 L0 15 C6 8 13 8 17 12 C23 4 33 4 39 10 C45 2 59 2 65 9 C71 2 83 3 87 10 C95 4 107 6 113 13 L120 15 L120 24 L110 23 L108 29 L104 23 C90 21 70 24 55 23 L52 28 L49 22 C30 22 12 24 0 24 Z' fill='%23ffffff'/><path d='M0 24 L120 24 L120 26 L0 26 Z' fill='%23dbe9ff' opacity='.75'/></svg>") center / 100% 100% no-repeat;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(120,150,200,.35));
+  }
+</style>
+<style>
+  /* ===== 左上角：隐秘的月亮 · 挂灯 · 星星 ===== */
+  #moonScene { position: fixed; left: 0; top: 0; width: 330px; height: 330px;
+    z-index: -1; pointer-events: none; overflow: hidden; }
+  #moonScene .moon { position: absolute; left: 98px; top: 4px; width: 56px; height: 56px;
+    animation: moon-glow 9s ease-in-out infinite alternate; }
+  @keyframes moon-glow {
+    from { filter: drop-shadow(0 0 8px rgba(236,196,102,.45)); }
+    to   { filter: drop-shadow(0 0 22px rgba(236,196,102,.85)); }
+  }
+  #moonScene .hang { position: absolute; top: 0; width: 1.5px;
+    background: linear-gradient(rgba(120,100,70,.55), rgba(120,100,70,.12));
+    transform-origin: 50% 0; animation: hang-sway 6s ease-in-out infinite alternate; }
+  #moonScene .hang span { position: absolute; left: 50%; bottom: -10px;
+    transform: translateX(-50%); width: 14px; height: 18px;
+    border-radius: 7px 7px 9px 9px;
+    background: radial-gradient(circle at 40% 35%, #fff2c4, #ffcf6a 55%, #e9a23b 100%);
+    box-shadow: 0 0 12px rgba(255,200,100,.7), 0 0 28px rgba(255,200,100,.32); }
+  #moonScene .hang::before { content: ""; position: absolute; left: 50%; bottom: -12px;
+    width: 22px; height: 2px; transform: translateX(-50%);
+    background: rgba(120,90,40,.5); border-radius: 2px; }
+  #moonScene .hang.h1 { left: 164px; height: 80px; }
+  #moonScene .hang.h2 { left: 202px; height: 52px; animation-delay: .8s; }
+  #moonScene .hang.h3 { left: 240px; height: 98px; animation-delay: 1.6s; }
+  @keyframes hang-sway {
+    from { transform: rotate(-3deg); }
+    to   { transform: rotate(3deg); }
+  }
+  #moonScene .st { position: absolute; width: 3px; height: 3px; border-radius: 50%;
+    background: #fff6d8; box-shadow: 0 0 6px rgba(255,246,216,.9);
+    animation: st-twinkle 2.8s ease-in-out infinite; }
+  @keyframes st-twinkle {
+    0%, 100% { opacity: .25; transform: scale(.8); }
+    50%      { opacity: .95; transform: scale(1.15); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #moonScene .moon, #moonScene .hang, #moonScene .st { animation: none !important; }
+  }
+</style>
+<style>
+  /* ===== 标题下的说明文字：楷体加粗 ===== */
+  .wrap > h1 + .sub {
+    font-family: "STKaiti", "KaiTi", "楷体", "Kaiti SC", "FangSong", "仿宋", "Songti SC", "SimSun", serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: .6px;
+    line-height: 1.9;
+    color: #3a2f1c;
+    text-shadow: 0 0 0.6px rgba(58,47,28,.35);
+  }
+</style>
+<style>
+  /* ===== 暗夜主题：夜空 · 金月 · 暖灯 ===== */
+  :root {
+    --ink: #f2ead8;
+    --sub: #c9bca0;
+    --line: rgba(214,184,120,.28);
+    --bg: #151b32;
+    --card: #1a2140;
+    --accent: #d9b25a;
+    --danger: #ff8a7a;
+    --warn: #f0c36a;
+  }
+  html { background: #0e1226; }
+  body { background: transparent; color: #f2ead8; }
+  body::before {
+    background:
+      radial-gradient(50% 50% at 15% 8%, rgba(80,110,220,.34), transparent 70%),
+      radial-gradient(40% 40% at 88% 12%, rgba(150,110,220,.24), transparent 70%),
+      radial-gradient(60% 50% at 50% 100%, rgba(255,190,90,.10), transparent 70%);
+    animation: seal-breathe 26s ease-in-out infinite alternate;
+  }
+  body::after {
+    background-image: radial-gradient(rgba(220,200,150,.10) 1px, transparent 1px);
+  }
+  h1 {
+    background: linear-gradient(90deg,#f6e7b8,#d9b25a,#f6e7b8);
+    background-size: 200% auto;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    animation: seal-title 16s linear infinite;
+  }
+  .sub, .lead { color: #c9bca0; }
+  .wrap > h1 + .sub {
+    color: #e8dcc0;
+    text-shadow: 0 0 0.8px rgba(242,234,216,.35);
+  }
+  .card {
+    background:
+      linear-gradient(rgba(24,30,56,.90), rgba(24,30,56,.90)) padding-box,
+      linear-gradient(135deg, rgba(220,185,110,.60), rgba(220,185,110,.14) 45%, rgba(140,140,220,.35)) border-box;
+    box-shadow: 0 8px 30px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06);
+    color: #f2ead8;
+  }
+  .card:hover {
+    box-shadow: 0 12px 36px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .card::before {
+    border-left-color: rgba(230,200,130,.55);
+    border-top-color: rgba(230,200,130,.55);
+  }
+  .card::after {
+    border-right-color: rgba(230,200,130,.55);
+    border-bottom-color: rgba(230,200,130,.55);
+  }
+  input, textarea, select {
+    background: #1f2648;
+    color: #f2ead8;
+    border: 1px solid rgba(214,184,120,.35);
+  }
+  input[type=password], input[type=text], input[type=number],
+  input[type=date], input[type=email], textarea, select {
+    background: #1f2648;
+    color: #f2ead8;
+    border: 1px solid rgba(214,184,120,.35);
+  }
+  input::placeholder, textarea::placeholder { color: #9a8f7a; }
+  input:focus, textarea:focus, select:focus {
+    border-color: #d9b25a;
+    box-shadow: 0 0 0 4px rgba(217,178,90,.16);
+  }
+  button {
+    background: linear-gradient(135deg,#6b5a2a,#a8873f);
+    color: #fff8e6;
+    border: 1px solid rgba(230,200,130,.5);
+    box-shadow: 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  button:hover { filter: brightness(1.1); box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+  button.ghost, .ghost {
+    background: transparent;
+    color: #e6d7b0;
+    border: 1px solid rgba(214,184,120,.4);
+  }
+  a { color: #e6c886; }
+  .tag {
+    background: rgba(214,184,120,.15);
+    border-color: rgba(214,184,120,.45);
+    color: #f0dcae;
+  }
+  .hint, label { color: #bdb094; }
+  .item:hover { background: rgba(214,184,120,.10); }
+</style>
+<style>
+  /* ===== 标题更清楚 ===== */
+  h1 {
+    background: linear-gradient(90deg,#fff8e4,#f5dd98,#fff8e4);
+    background-size: 200% auto;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    font-weight: 800;
+    letter-spacing: 6px;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)) drop-shadow(0 0 14px rgba(245,221,152,.40));
+  }
+</style>
+</head>
+<body>
+<div id="errbar" style="display:none;position:sticky;top:0;z-index:99;background:#fdecec;color:#a33;border:1px solid #f0c0c0;border-radius:4px;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:12px;word-break:break-all"></div>
+<div class="wrap">
+  <h1>封 存 档</h1>
+  <div class="sub">
+    只有你的密码能打开这里的东西。<br>
+    标题和正文一样加密——没解锁时，连标题都看不见。<br>
+    密码不会被保存，也不会离开这台设备——忘记密码，内容就再也打不开了。
+  </div>
+
+  <div class="card">
+    <label>密码（至少 6 位，自己记住）</label>
+    <input id="pwd" type="password" placeholder="••••••" autocomplete="off">
+    <div id="pwd2Wrap" style="display:none;margin-top:10px">
+      <label>再输一次（确认没打错）</label>
+      <input id="pwd2" type="password" placeholder="••••••" autocomplete="off">
+    </div>
+    <div class="row">
+      <button id="unlock">解锁</button>
+      <button id="lock" class="ghost" disabled>锁上</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="hint">建议用「拼音＋数字」，比如 wo20261206。设好后请把它发到你自己的微信或备忘录。</div>
+  </div>
+
+  <div class="card" id="writeCard" style="display:none">
+    <label>今天想封存什么</label>
+    <input id="title" type="text" placeholder="给它起个标题（可以不填）" maxlength="30">
+    <textarea id="text" placeholder="写下来。加密之后，除了这把密码，谁也打不开。"></textarea>
+
+    <div class="row">
+      <span class="pick" id="pickBtn">＋ 添加图片或文件</span>
+      <span class="hint" style="margin:0">（单个不超过 8 MB）</span>
+    </div>
+    <div class="attachlist" id="pending"></div>
+    <input id="fileInput" class="filehide" type="file" multiple
+           accept="image/*,video/*,.pdf,.txt,.md,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+
+    <div class="row">
+      <button id="seal">封 存</button>
+    </div>
+    <div class="hint">封存后，别人只能看到日期和字数——标题、正文、文件名全部加密。</div>
+  </div>
+
+  <div class="card">
+    <label>已封存</label>
+    <div id="list"><div class="empty">还没有内容。</div></div>
+
+    <div class="backup">
+      <div class="row" style="margin-top:0">
+        <button id="export" class="ghost tiny">导出备份</button>
+        <button id="import" class="ghost tiny">导入备份</button>
+        <input id="backupFile" class="filehide" type="file" accept=".json,application/json">
+      </div>
+      <div class="hint">
+        ⚠️ 内容存在这台设备的浏览器里。<b>换手机、换浏览器、清理缓存前，先导出备份</b>，
+        否则会丢。备份是加密的，换设备后用<b>同一个密码</b>就能打开。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>待办提醒</label>
+    <div id="dueBar" class="duebar" style="display:none"></div>
+    <div id="todoList"><div class="empty">还没有待办。</div></div>
+
+    <div id="todoForm" style="display:none;margin-top:14px">
+      <div class="row" style="margin-top:0">
+        <input id="todoTitle" type="text" placeholder="要做什么（如：交实验报告）"
+               maxlength="40" style="margin-bottom:0;flex:1;min-width:160px">
+        <input id="todoDate" type="date" style="width:150px">
+        <button id="todoAdd" class="tiny">添加</button>
+      </div>
+      <div class="hint">添加后，打开这个页面就会提醒你哪天到期。数据也只存在本地。</div>
+    </div>
+    <div id="todoLocked" class="hint">🔒 解锁后可以查看和添加待办。</div>
+  </div>
+
+  <div class="wrap" id="reader" style="display:none">
+    <div class="card">
+      <div class="sealed" style="border:none;padding:0">
+        <span>
+          <span class="title" id="readerTitle"></span>
+          <span class="meta" id="readerDate"></span>
+        </span>
+        <span class="ops"><span class="link" id="closeReader">合上</span></span>
+      </div>
+      <div class="reveal" id="readerText"></div>
+      <div class="media" id="readerMedia"></div>
+    </div>
+  </div>
+
+  <div class="sub" style="text-align:center;margin-top:18px;font-size:11px">
+    v29 · 标题与正文同等加密 · 附件加密存放 · 待办提醒</div>
+</div>
+
+<script>
+const LS_KEY = "sealed_entries_v1";
+const SALT_KEY = "sealed_salt_v1";
+const DB_NAME = "sealed_diary_db";
+const DB_VER = 1;
+const STORE = "attachments";
+const MAX_FILE = 8 * 1024 * 1024;
+
+let sessionPwd = null;
+let sessionKeyCache = {};      // saltB64 -> CryptoKey
+let titleCache = {};           // entryId -> 明文标题（仅解锁期间存在内存）
+let pendingFiles = [];
+let currentUrls = [];
+
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function b64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function unb64(s){ return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+function hex(buf){ return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join(""); }
+function fmtSize(n){
+  if(n < 1024) return n + " B";
+  if(n < 1024*1024) return (n/1024).toFixed(0) + " KB";
+  return (n/1024/1024).toFixed(1) + " MB";
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => (
+    {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
+  ));
+}
+function newSalt(){
+  return crypto.getRandomValues(new Uint8Array(16));
+}
+function getSalt(){
+  // 全局盐只用于兼容极老的条目；坏掉也不影响，重新生成一个即可
+  try{
+    const s = localStorage.getItem(SALT_KEY);
+    if(s){
+      const arr = unb64(s);
+      if(arr && arr.length >= 8) return arr;
+    }
+  }catch(e){}
+  const salt = newSalt();
+  try{ localStorage.setItem(SALT_KEY, b64(salt)); }catch(e){}
+  return salt;
+}
+function asBufferSource(x){
+  if(x instanceof Uint8Array) return x;
+  if(x instanceof ArrayBuffer) return new Uint8Array(x);
+  if(Array.isArray(x)) return new Uint8Array(x);
+  return null;
+}
+async function deriveKey(password, saltBytes){
+  const salt = asBufferSource(saltBytes) || getSalt();
+  const base = await crypto.subtle.importKey(
+    "raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]
+  );
+  return crypto.subtle.deriveKey(
+    { name:"PBKDF2", salt: salt, iterations:200000, hash:"SHA-256" },
+    base, { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]
+  );
+}
+// 只检测“浏览器能不能加密”，不依赖任何已存的盐
+async function cryptoReady(){
+  if(!crypto || !crypto.subtle) throw new Error("这个浏览器没有加密 API");
+  await crypto.subtle.digest("SHA-256", new Uint8Array([1,2,3]));
+  await deriveKey("__probe__", newSalt());
+  return true;
+}
+async function keyForEntry(entry){
+  if(!entry.salt) throw new Error("这条记录缺少加密参数");
+  if(!sessionKeyCache[entry.salt]){
+    sessionKeyCache[entry.salt] = await deriveKey(sessionPwd, unb64(entry.salt));
+  }
+  return sessionKeyCache[entry.salt];
+}
+
+/* ---------------- IndexedDB ---------------- */
+function idbOpen(){
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if(!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath:"k" });
+    };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function idbPut(rec){
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put(rec);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function idbGet(k){
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, "readonly");
+    const r = tx.objectStore(STORE).get(k);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbAllKeys(){
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, "readonly");
+    const r = tx.objectStore(STORE).getAllKeys();
+    r.onsuccess = () => res(r.result || []);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbDelPrefix(prefix){
+  const keys = await idbAllKeys();
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, "readwrite");
+    const st = tx.objectStore(STORE);
+    keys.filter(k => String(k).startsWith(prefix)).forEach(k => st.delete(k));
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+/* ---------------- 条目 ---------------- */
+function loadEntries(){
+  try{ return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); }
+  catch(e){ return []; }
+}
+function saveEntries(list){
+  localStorage.setItem(LS_KEY, JSON.stringify(list));
+}
+
+function renderPending(){
+  const box = $("pending");
+  if(!pendingFiles.length){ box.textContent = ""; return; }
+  box.innerHTML = pendingFiles.map((f, i) =>
+    `<div>${escapeHtml(f.name)} · ${fmtSize(f.size)}<span class="x" data-rm="${i}">移除</span></div>`
+  ).join("");
+}
+
+async function sealEntry(){
+  const text = $("text").value.trim();
+  const title = $("title").value.trim();
+  if(!text && !pendingFiles.length){
+    $("status").textContent = "写点东西，或者加一个附件。";
+    return;
+  }
+  if(!sessionPwd){ $("status").textContent = "请先解锁。"; return; }
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveKey(sessionPwd, salt);
+  const now = new Date();
+  const id = hex(crypto.getRandomValues(new Uint8Array(6)));
+
+  let ctB64 = "", ivB64 = "";
+  if(text){
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const buf = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, key, enc.encode(text));
+    ctB64 = b64(buf); ivB64 = b64(iv);
+  }
+
+  const filesMeta = [];
+  const attachments = [];
+  for(let i = 0; i < pendingFiles.length; i++){
+    const f = pendingFiles[i];
+    try{
+      const raw = await f.arrayBuffer();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const c = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, key, raw);
+      await idbPut({
+        k: `${id}_${i}`,
+        entryId: id,
+        size: f.size,
+        iv: b64(iv),
+        ct: c
+      });
+      filesMeta.push({ i, name: f.name, type: f.type || "" });
+      attachments.push({ i, size: f.size });
+    }catch(e){
+      $("status").textContent = `附件「${f.name}」加密失败，已跳过。`;
+    }
+  }
+
+  // 标题 + 附件名 一起加密
+  const meta = JSON.stringify({ title: title, files: filesMeta });
+  const metaIv = crypto.getRandomValues(new Uint8Array(12));
+  const metaCt = await crypto.subtle.encrypt({ name:"AES-GCM", iv: metaIv }, key, enc.encode(meta));
+
+  const entry = {
+    id,
+    date: now.toISOString().slice(0,10),
+    time: now.toTimeString().slice(0,5),
+    words: text.length,
+    salt: b64(salt),
+    iv: ivB64,
+    ct: ctB64,
+    metaIv: b64(metaIv),
+    metaCt: b64(metaCt),
+    attachments
+  };
+
+  titleCache[id] = title;
+
+  const list = loadEntries();
+  list.unshift(entry);
+  saveEntries(list);
+
+  $("text").value = "";
+  $("title").value = "";
+  pendingFiles = [];
+  renderPending();
+  renderList();
+  $("status").textContent = "已封存。我把它合上了。";
+}
+
+function renderList(){
+  const list = loadEntries();
+  const box = $("list");
+  if(!list.length){
+    box.innerHTML = '<div class="empty">还没有内容。</div>';
+    return;
+  }
+  box.innerHTML = list.map(e => {
+    const n = (e.attachments || []).length;
+    const t = titleCache[e.id];
+    const titleHtml = t
+      ? `<span class="title">${escapeHtml(t)}</span>`
+      : `<span class="title locked">🔒 已加密 · 解锁后可见</span>`;
+    return `
+    <div class="sealed">
+      <span>
+        ${titleHtml}
+        <span class="meta">${e.date} ${e.time} · ${e.words} 字${n ? " · " + n + " 个附件" : ""} · No.${e.id.slice(0,4)}</span>
+      </span>
+      <span class="ops">
+        <span class="link" data-open="${e.id}">打开</span>
+        <span class="link danger" data-del="${e.id}">删除</span>
+      </span>
+    </div>`;
+  }).join("");
+}
+
+function clearMedia(){
+  currentUrls.forEach(u => URL.revokeObjectURL(u));
+  currentUrls = [];
+  $("readerMedia").innerHTML = "";
+}
+
+function clearSession(){
+  sessionPwd = null;
+  sessionKeyCache = {};
+  titleCache = {};
+}
+
+async function openEntry(id){
+  if(!sessionPwd){ $("status").textContent = "请先输入密码解锁。"; return; }
+  const entry = loadEntries().find(e => e.id === id);
+  if(!entry) return;
+
+  try{
+    const key = await keyForEntry(entry);
+
+    // 标题 + 附件名
+    let meta = { title: "", files: [] };
+    if(entry.metaCt){
+      const raw = await crypto.subtle.decrypt(
+        { name:"AES-GCM", iv:unb64(entry.metaIv) }, key, unb64(entry.metaCt)
+      );
+      meta = JSON.parse(dec.decode(raw));
+    }else if(entry.title){
+      // 老版本：标题是明文
+      meta.title = entry.title;
+    }
+    titleCache[id] = meta.title;
+
+    if(entry.ct){
+      const pt = await crypto.subtle.decrypt(
+        { name:"AES-GCM", iv:unb64(entry.iv) }, key, unb64(entry.ct)
+      );
+      $("readerText").textContent = dec.decode(pt);
+      $("readerText").style.display = "block";
+    }else{
+      $("readerText").textContent = "";
+      $("readerText").style.display = "none";
+    }
+
+    $("readerTitle").textContent = meta.title || "（无标题）";
+    $("readerDate").textContent =
+      `${entry.date} ${entry.time} · ${entry.words} 字` +
+      ((entry.attachments || []).length ? ` · ${entry.attachments.length} 个附件` : "");
+
+    clearMedia();
+    const box = $("readerMedia");
+    for(const a of (entry.attachments || [])){
+      const m = (meta.files || []).find(f => f.i === a.i) || {};
+      try{
+        const rec = await idbGet(`${entry.id}_${a.i}`);
+        if(!rec) continue;
+        const buf = await crypto.subtle.decrypt(
+          { name:"AES-GCM", iv:unb64(rec.iv) }, key, rec.ct
+        );
+        const blob = new Blob([buf], { type: m.type || "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+        currentUrls.push(url);
+        if((m.type || "").startsWith("image/")){
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = m.name || "图片";
+          box.appendChild(img);
+        }else{
+          const link = document.createElement("a");
+          link.className = "filelink";
+          link.href = url;
+          link.download = m.name || ("附件-" + a.i);
+          link.textContent = `${m.name || "附件"} · ${fmtSize(rec.size || a.size || 0)}`;
+          box.appendChild(link);
+        }
+      }catch(e){
+        const bad = document.createElement("span");
+        bad.className = "meta";
+        bad.textContent = "有一个附件解不开";
+        box.appendChild(bad);
+      }
+    }
+
+    renderList();
+    $("reader").style.display = "block";
+    $("reader").scrollIntoView({behavior:"smooth"});
+  }catch(e){
+    $("status").textContent = "这篇不是用现在这个密码封的——请用封存它时的那个密码。";
+  }
+}
+
+async function deleteEntry(id){
+  if(!confirm("删掉这一篇？删掉就找不回来了。")) return;
+  saveEntries(loadEntries().filter(e => e.id !== id));
+  try{ await idbDelPrefix(`${id}_`); }catch(e){}
+  delete titleCache[id];
+  renderList();
+  $("reader").style.display = "none";
+  clearMedia();
+  $("status").textContent = "已删除。";
+}
+
+/* ---------------- 解锁后：解密所有标题（含老条目迁移） ---------------- */
+async function unlockAllTitles(){
+  const list = loadEntries();
+  let migrated = 0;
+  for(const e of list){
+    if(titleCache[e.id] !== undefined) continue;
+    try{
+      const key = await keyForEntry(e);
+      if(e.metaCt){
+        const raw = await crypto.subtle.decrypt(
+          { name:"AES-GCM", iv:unb64(e.metaIv) }, key, unb64(e.metaCt)
+        );
+        const meta = JSON.parse(dec.decode(raw));
+        titleCache[e.id] = meta.title || "";
+      }else if(e.title){
+        // 老版本条目：把明文标题迁移成密文
+        const meta = JSON.stringify({ title: e.title, files: [] });
+        const metaIv = crypto.getRandomValues(new Uint8Array(12));
+        const metaCt = await crypto.subtle.encrypt(
+          { name:"AES-GCM", iv: metaIv }, key, enc.encode(meta)
+        );
+        e.metaIv = b64(metaIv);
+        e.metaCt = b64(metaCt);
+        delete e.title;
+        titleCache[e.id] = meta.title || "";
+        migrated++;
+      }else{
+        titleCache[e.id] = "";
+      }
+    }catch(err){
+      // 这条不是用当前密码封的，保持锁定显示
+      titleCache[e.id] = undefined;
+    }
+  }
+  if(migrated) saveEntries(list);
+  renderList();
+  return migrated;
+}
+
+/* ---------------- 备份 ---------------- */
+function bytesToB64(bytes){
+  let bin = "";
+  const CH = 0x8000;
+  for(let i = 0; i < bytes.length; i += CH){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  }
+  return btoa(bin);
+}
+function b64ToBytes(s){
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function exportBackup(){
+  const entries = loadEntries();
+  if(!entries.length){ $("status").textContent = "还没有内容可导出。"; return; }
+
+  const withFiles = [];
+  let total = 0;
+  for(const e of entries){
+    const copy = JSON.parse(JSON.stringify(e));
+    copy.files = [];
+    for(const a of (e.attachments || [])){
+      try{
+        const rec = await idbGet(`${e.id}_${a.i}`);
+        if(!rec) continue;
+        const bytes = new Uint8Array(rec.ct);
+        total += bytes.length;
+        copy.files.push({ i:a.i, size:rec.size, iv:rec.iv, data:bytesToB64(bytes) });
+      }catch(err){}
+    }
+    withFiles.push(copy);
+  }
+
+  if(total > 25 * 1024 * 1024){
+    if(!confirm(`附件总共约 ${fmtSize(total)}，备份会很大，导出可能需要一会儿。继续吗？`)) return;
+  }
+
+  $("status").textContent = "正在打包备份…";
+  const payload = {
+    app: "sealed-diary",
+    version: 3,
+    exported_at: new Date().toISOString(),
+    salt: localStorage.getItem(SALT_KEY) || "",
+    entries: withFiles
+  };
+  const blob = new Blob([JSON.stringify(payload)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `封存档_备份_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  $("status").textContent = "备份已导出（加密的，没有密码打不开）。";
+}
+
+function importBackup(file){
+  const reader = new FileReader();
+  reader.onload = async () => {
+    let data;
+    try{ data = JSON.parse(reader.result); }
+    catch(e){ $("status").textContent = "这个文件不是有效的备份。"; return; }
+    if(!data || !Array.isArray(data.entries)){
+      $("status").textContent = "文件格式不对，缺少条目。";
+      return;
+    }
+    const cur = loadEntries();
+    const ids = new Set(cur.map(e => e.id));
+    const importedSalt = data.salt || "";
+    let added = 0, fixed = 0;
+
+    for(const raw of data.entries){
+      if(!raw || !raw.id) continue;
+      const e = JSON.parse(JSON.stringify(raw));
+      const files = e.files || [];
+      delete e.files;
+      if(!e.salt && importedSalt) e.salt = importedSalt;
+
+      if(!ids.has(e.id)){
+        cur.push(e); ids.add(e.id); added++;
+      }else{
+        const old = cur.find(x => x.id === e.id);
+        if(old && !old.salt && e.salt){ old.salt = e.salt; fixed++; }
+      }
+
+      for(const f of files){
+        try{
+          await idbPut({
+            k: `${e.id}_${f.i}`,
+            entryId: e.id,
+            size: f.size,
+            iv: f.iv,
+            ct: b64ToBytes(f.data).buffer
+          });
+        }catch(err){}
+      }
+    }
+
+    cur.sort((a,b) => (b.date + b.time).localeCompare(a.date + a.time));
+    saveEntries(cur);
+
+    let saltNote = "";
+    const mySalt = localStorage.getItem(SALT_KEY);
+    if(importedSalt && !mySalt){
+      localStorage.setItem(SALT_KEY, importedSalt);
+      saltNote = "（已记录加密参数）";
+    }
+    if(fixed) saltNote += `（修复了 ${fixed} 篇旧条目）`;
+    renderList();
+    $("status").textContent = `导入了 ${added} 篇。${saltNote}`;
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+/* ---------------- 待办提醒 ---------------- */
+const TODO_KEY = "sealed_todos_v1";
+const TODO_SALT_KEY = "sealed_todo_salt_v1";
+let todoKeyCache = null;
+let todoTitleCache = {};
+
+function todoSalt(){
+  try{
+    const s = localStorage.getItem(TODO_SALT_KEY);
+    if(s){
+      const a = unb64(s);
+      if(a && a.length >= 8) return a;
+    }
+  }catch(e){}
+  const salt = newSalt();
+  try{ localStorage.setItem(TODO_SALT_KEY, b64(salt)); }catch(e){}
+  return salt;
+}
+async function todoKey(){
+  if(!sessionPwd) throw new Error("locked");
+  if(!todoKeyCache) todoKeyCache = await deriveKey(sessionPwd, todoSalt());
+  return todoKeyCache;
+}
+function loadTodos(){
+  try{ return JSON.parse(localStorage.getItem(TODO_KEY) || "[]"); }
+  catch(e){ return []; }
+}
+function saveTodos(list){
+  localStorage.setItem(TODO_KEY, JSON.stringify(list));
+}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" +
+    String(d.getMonth() + 1).padStart(2, "0") + "-" +
+    String(d.getDate()).padStart(2, "0");
+}
+function dayDiff(due){
+  const a = new Date(due + "T00:00:00");
+  const b = new Date(todayStr() + "T00:00:00");
+  return Math.round((a - b) / 86400000);
+}
+function dueLabel(due){
+  const n = dayDiff(due);
+  if(n < 0) return { text: "逾期 " + Math.abs(n) + " 天", cls: "over" };
+  if(n === 0) return { text: "今天到期", cls: "today" };
+  if(n === 1) return { text: "明天到期", cls: "" };
+  return { text: n + " 天后 · " + due, cls: "" };
+}
+
+async function addTodo(){
+  const title = $("todoTitle").value.trim();
+  const due = $("todoDate").value || todayStr();
+  if(!title){ $("status").textContent = "写一下要做什么。"; return; }
+  try{
+    const key = await todoKey();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, key, enc.encode(title));
+    const list = loadTodos();
+    const id = hex(crypto.getRandomValues(new Uint8Array(6)));
+    list.push({ id, due, done: false, iv: b64(iv), ct: b64(ct) });
+    list.sort((a, b) => a.due.localeCompare(b.due));
+    saveTodos(list);
+    todoTitleCache[id] = title;
+    $("todoTitle").value = "";
+    await renderTodos();
+    $("status").textContent = "待办已添加。";
+  }catch(e){
+    $("status").textContent = "添加失败：" + (e.message || e);
+  }
+}
+
+async function renderTodos(){
+  const list = loadTodos();
+  const box = $("todoList");
+  const locked = !sessionPwd;
+
+  $("todoForm").style.display = locked ? "none" : "block";
+  $("todoLocked").style.display = locked ? "block" : "none";
+
+  // 顶部到期条（未解锁也能显示数量，不泄露标题）
+  const dueNow = list.filter(t => !t.done && dayDiff(t.due) <= 0);
+  const bar = $("dueBar");
+  if(dueNow.length){
+    bar.style.display = "block";
+    if(locked){
+      bar.innerHTML = "📌 你有 <b>" + dueNow.length + "</b> 件今天到期或已逾期的事（解锁后可见）";
+    }else{
+      const names = dueNow.map(t => todoTitleCache[t.id] || "（未解密）").slice(0, 3);
+      bar.innerHTML = "📌 今天要处理：<b>" + names.map(escapeHtml).join("、") + "</b>" +
+        (dueNow.length > 3 ? " 等 " + dueNow.length + " 件" : "");
+    }
+  }else{
+    bar.style.display = "none";
+  }
+
+  if(!list.length){
+    box.innerHTML = '<div class="empty">还没有待办。</div>';
+    return;
+  }
+
+  if(locked){
+    box.innerHTML = '<div class="empty">🔒 共 ' + list.length + " 条待办，解锁后可见。</div>";
+    return;
+  }
+
+  let key;
+  try{ key = await todoKey(); }
+  catch(e){ box.innerHTML = '<div class="empty">解锁后才能查看。</div>'; return; }
+
+  // 解密标题
+  for(const t of list){
+    if(todoTitleCache[t.id] !== undefined) continue;
+    try{
+      const pt = await crypto.subtle.decrypt(
+        { name:"AES-GCM", iv:unb64(t.iv) }, key, unb64(t.ct)
+      );
+      todoTitleCache[t.id] = dec.decode(pt);
+    }catch(e){ todoTitleCache[t.id] = "（这条解不开）"; }
+  }
+
+  box.innerHTML = list.map(t => {
+    const info = dueLabel(t.due);
+    return `
+    <div class="todo">
+      <span class="t">
+        <span class="tt ${t.done ? "done" : ""}">
+          <input type="checkbox" data-done="${t.id}" ${t.done ? "checked" : ""}>
+          ${escapeHtml(todoTitleCache[t.id] || "")}
+        </span>
+        <span class="meta ${info.cls}">${info.text}</span>
+      </span>
+      <span class="ops"><span class="link danger" data-del-todo="${t.id}">删除</span></span>
+    </div>`;
+  }).join("");
+}
+
+async function toggleTodo(id, done){
+  const list = loadTodos();
+  const t = list.find(x => x.id === id);
+  if(!t) return;
+  t.done = done;
+  saveTodos(list);
+  await renderTodos();
+}
+
+async function deleteTodo(id){
+  if(!confirm("删掉这条待办？")) return;
+  saveTodos(loadTodos().filter(x => x.id !== id));
+  delete todoTitleCache[id];
+  await renderTodos();
+}
+
+/* ---------------- 事件 ---------------- */
+$("unlock").onclick = async () => {
+  try{
+    const pwd = $("pwd").value;
+    if(pwd.length < 6){ $("status").textContent = "密码至少 6 位。"; return; }
+
+    const needConfirm = $("pwd2Wrap").style.display !== "none";
+    if(needConfirm){
+      if(!$("pwd2").value){ $("status").textContent = "请在下面再输一次同样的密码。"; return; }
+      if($("pwd2").value !== pwd){
+        $("status").textContent = "两次输入不一致，再试一次。";
+        $("pwd2").value = "";
+        return;
+      }
+    }
+
+    $("status").textContent = "正在开锁…";
+    await cryptoReady();
+    sessionPwd = pwd;
+    sessionKeyCache = {};
+
+    const migrated = await unlockAllTitles();
+    todoKeyCache = null;
+    todoTitleCache = {};
+    await renderTodos();
+
+    $("pwd").value = "";
+    $("pwd2").value = "";
+    $("pwd2Wrap").style.display = "none";
+    $("writeCard").style.display = "block";
+    $("unlock").disabled = true;
+    $("lock").disabled = false;
+    $("pwd").disabled = true;
+    $("pwd2").disabled = true;
+
+    let msg = needConfirm
+      ? "密码设好了。记住它——忘了就再也打不开这些内容。"
+      : "已解锁，标题已显示。";
+    if(migrated) msg += `（已把 ${migrated} 篇旧标题加密）`;
+    $("status").textContent = msg;
+  }catch(e){
+    $("status").textContent =
+      "打不开的原因：" + (e && e.message ? e.message : e) +
+      "（如果是 http 打开的，浏览器会禁用加密，需要 https 或本地文件）";
+  }
+};
+
+$("lock").onclick = () => {
+  clearSession();
+  pendingFiles = [];
+  renderPending();
+  $("writeCard").style.display = "none";
+  $("reader").style.display = "none";
+  clearMedia();
+  $("unlock").disabled = false;
+  $("lock").disabled = true;
+  $("pwd").disabled = false;
+  $("pwd2").disabled = false;
+  $("pwd2Wrap").style.display = loadEntries().length ? "none" : "block";
+  renderList();
+  todoKeyCache = null;
+  todoTitleCache = {};
+  renderTodos();
+  $("status").textContent = "已锁上。标题也一起藏起来了。";
+};
+
+$("pickBtn").onclick = () => $("fileInput").click();
+
+$("fileInput").onchange = e => {
+  const files = Array.from(e.target.files || []);
+  let skipped = 0;
+  for(const f of files){
+    if(f.size > MAX_FILE){ skipped++; continue; }
+    pendingFiles.push(f);
+  }
+  renderPending();
+  if(skipped) $("status").textContent = `有 ${skipped} 个文件超过 8 MB，没有加入。`;
+  e.target.value = "";
+};
+
+$("pending").addEventListener("click", e => {
+  const i = e.target.getAttribute("data-rm");
+  if(i === null) return;
+  pendingFiles.splice(Number(i), 1);
+  renderPending();
+});
+
+$("seal").onclick = async () => {
+  $("seal").disabled = true;
+  try{ await sealEntry(); }
+  finally{ $("seal").disabled = false; }
+};
+
+$("export").onclick = exportBackup;
+$("import").onclick = () => $("backupFile").click();
+$("backupFile").onchange = e => {
+  const f = e.target.files[0];
+  if(f) importBackup(f);
+  e.target.value = "";
+};
+
+$("closeReader").onclick = () => {
+  $("reader").style.display = "none";
+  $("readerText").textContent = "";
+  clearMedia();
+};
+
+$("list").addEventListener("click", e => {
+  const open = e.target.getAttribute("data-open");
+  const del = e.target.getAttribute("data-del");
+  if(open) openEntry(open);
+  if(del) deleteEntry(del);
+});
+
+$("todoAdd").onclick = addTodo;
+
+$("todoList").addEventListener("click", e => {
+  const delTodo = e.target.getAttribute("data-del-todo");
+  if(delTodo){ deleteTodo(delTodo); }
+});
+$("todoList").addEventListener("change", e => {
+  const done = e.target.getAttribute("data-done");
+  if(done){ toggleTodo(done, e.target.checked); }
+});
+
+renderList();
+$("todoDate").value = todayStr();
+renderTodos();
+if(!loadEntries().length){
+  $("pwd2Wrap").style.display = "block";
+  $("unlock").textContent = "设置密码并解锁";
+}
+</script>
+
+
+
+
+<div class="edge-critters" aria-hidden="true">
+  <span class="critter cl"  data-tip="摸摸头～">🐱</span>
+  <span class="critter cr"  data-tip="下雪啦 ❄">☁️</span>
+  <span class="critter ct"  data-tip="冬至快到了">❄️</span>
+  <span class="critter cb1" data-tip="今天也要加油呀">⭐</span>
+  <span class="critter cb2" data-tip="慢慢来，不着急">🌱</span>
+</div>
+
+
+<script>
+/* ===== 时令动态背景（节气 / 季节，可自选预览） ===== */
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var TERMS = [
+    [1,5,'小寒'],[1,20,'大寒'],[2,4,'立春'],[2,18,'雨水'],[3,5,'惊蛰'],[3,20,'春分'],
+    [4,5,'清明'],[4,20,'谷雨'],[5,5,'立夏'],[5,21,'小满'],[6,5,'芒种'],[6,21,'夏至'],
+    [7,7,'小暑'],[7,23,'大暑'],[8,7,'立秋'],[8,23,'处暑'],[9,7,'白露'],[9,23,'秋分'],
+    [10,8,'寒露'],[10,23,'霜降'],[11,7,'立冬'],[11,22,'小雪'],[12,7,'大雪'],[12,21,'冬至']
+  ];
+
+  function seasonOf(idx) {
+    var m = TERMS[idx][0];
+    return (m >= 12 || m <= 2) ? 'winter' : (m <= 5 ? 'spring' : (m <= 8 ? 'summer' : 'autumn'));
+  }
+  function seasonName(s) { return s === 'winter' ? '冬' : s === 'spring' ? '春' : s === 'summer' ? '夏' : '秋'; }
+
+  /* 计算当前节气与下一个节气 */
+  var now = new Date();
+  var all = [];
+  for (var yy = now.getFullYear() - 1; yy <= now.getFullYear() + 1; yy++) {
+    for (var k = 0; k < TERMS.length; k++) {
+      all.push({ date: new Date(yy, TERMS[k][0] - 1, TERMS[k][1]), idx: k, name: TERMS[k][2] });
+    }
+  }
+  all.sort(function (a, b) { return a.date - b.date; });
+  var cur = all[0], nxt = all[all.length - 1];
+  for (var i = 0; i < all.length; i++) {
+    if (all[i].date <= now) cur = all[i];
+    if (all[i].date > now) { nxt = all[i]; break; }
+  }
+  var daysToNext = Math.max(0, Math.ceil((nxt.date - now) / 86400000));
+
+  /* 预览状态（记住） */
+  var previewIdx = null;
+  try {
+    var saved = localStorage.getItem('tj_term_preview');
+    if (saved !== null && saved !== '' && TERMS[+saved]) previewIdx = +saved;
+  } catch (e) {}
+
+  var curIdx = previewIdx === null ? cur.idx : previewIdx;
+  var season = seasonOf(curIdx);
+
+  /* ---------- 徽章 & 面板 ---------- */
+  var badge = document.createElement('div');
+  badge.id = 'termBadge';
+  badge.setAttribute('role', 'button');
+  badge.setAttribute('tabindex', '0');
+  badge.setAttribute('title', '点击选择节气预览');
+  var bMain = document.createElement('span');
+  var bSub = document.createElement('span');
+  bSub.className = 'tb-sub';
+  badge.appendChild(bMain);
+  badge.appendChild(bSub);
+  bSub.style.cursor = 'pointer';
+  bSub.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    if (previewIdx !== null) applyPreview(null);
+  });
+  document.body.appendChild(badge);
+
+  var panel = document.createElement('div');
+  panel.id = 'termPanel';
+  panel.hidden = true;
+  panel.innerHTML =
+    '<h4>节气预览 <button type="button" class="tp-auto">恢复当前</button></h4>' +
+    '<div class="tp-grid"></div>' +
+    '<div class="tp-note">点任一节气，背景会换成对应季节的样子；选择会记住。' +
+    '节气日期为近似值，以天文年历为准。</div>';
+  document.body.appendChild(panel);
+  var grid = panel.querySelector('.tp-grid');
+  var btns = [];
+  TERMS.forEach(function (t, idx) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tp-btn';
+    b.textContent = t[2];
+    b.addEventListener('click', function () { applyPreview(idx); });
+    grid.appendChild(b);
+    btns.push(b);
+  });
+  panel.querySelector('.tp-auto').addEventListener('click', function () { applyPreview(null); });
+
+  function updateUI() {
+    document.documentElement.setAttribute("data-season", seasonOf(curIdx));
+    if (previewIdx === null) {
+      bMain.textContent = cur.name + ' · ' + seasonName(seasonOf(cur.idx));
+      bSub.textContent = '距' + nxt.name + ' ' + daysToNext + ' 天';
+    } else {
+      bMain.textContent = TERMS[previewIdx][2] + ' · ' + seasonName(seasonOf(previewIdx)) + '（预览）';
+      bSub.textContent = '点我恢复当前';
+    }
+    btns.forEach(function (b, idx) {
+      b.classList.toggle('on', idx === curIdx);
+    });
+  }
+
+  function applyPreview(idx) {
+    previewIdx = idx;
+    try {
+      if (idx === null) localStorage.removeItem('tj_term_preview');
+      else localStorage.setItem('tj_term_preview', String(idx));
+    } catch (e) {}
+    curIdx = idx === null ? cur.idx : idx;
+    season = seasonOf(curIdx);
+    initParts();
+    updateUI();
+  }
+
+  badge.addEventListener('click', function () { panel.hidden = !panel.hidden; });
+  badge.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); panel.hidden = !panel.hidden; }
+  });
+  document.addEventListener('click', function (ev) {
+    if (!panel.hidden && !panel.contains(ev.target) && ev.target !== badge && !badge.contains(ev.target)) {
+      panel.hidden = true;
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') panel.hidden = true;
+  });
+
+  /* ---------- 粒子画布 ---------- */
+  var c = document.createElement('canvas');
+  c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;';
+  document.body.appendChild(c);
+  var ctx = c.getContext('2d');
+  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    c.width = W * DPR; c.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  var parts = [];
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  var COLORS = {
+    spring: ['#ff8fb1','#ffb3c8','#ffc2d6','#fff0f5','#ffd166','#d7b8ff','#ffffff','#ff9e7a'],
+    autumn: ['#e07b39','#d9531e','#f2a65a','#c9a227','#a65e2e','#b5651d','#e8b23a'],
+    winter: ['#ffffff','#dbeafe','#bfdbfe','#a5b4fc'],
+    summer: ['#fde68a','#fbbf24','#86efac','#a7f3d0']
+  };
+
+  function makeP(init) {
+    var p = {
+      x: rnd(-20, W + 20),
+      y: init ? rnd(-20, H) : rnd(-H * 0.35, -20),
+      s: rnd(0.6, 1.8),
+      a: rnd(0.45, 0.95),
+      ph: rnd(0, 6.28),
+      rot: rnd(0, 6.28),
+      vr: rnd(-0.035, 0.035),
+      c: pick(COLORS[season] || COLORS.winter),
+      k: Math.random()
+    };
+    p.r = season === 'winter' ? rnd(1.8, 6.4)
+        : season === 'spring' ? rnd(3, 8)
+        : season === 'summer' ? rnd(2, 5.5)
+        : rnd(3.5, 9);
+    return p;
+  }
+
+  function initParts() {
+    var N = season === 'winter' ? 110 : season === 'spring' ? 50
+          : season === 'summer' ? 42 : 65;
+    parts = [];
+    for (var j = 0; j < N; j++) parts.push(makeP(true));
+  }
+  initParts();
+
+  function hexy(c, a) {
+    var r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+
+  function drawFlower(p) {
+    var n = p.k < 0.5 ? 5 : 6;
+    var size = p.r;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = hexy(p.c, p.a);
+    for (var i = 0; i < n; i++) {
+      var ang = (Math.PI * 2 / n) * i;
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(ang) * size * 0.55, Math.sin(ang) * size * 0.55,
+                  size * 0.55, size * 0.42, ang, 0, 6.283);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.26, 0, 6.283);
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawLeaf(p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = hexy(p.c, p.a);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, p.r, p.r * 0.45, 0, 0, 6.283);
+    ctx.fill();
+    ctx.strokeStyle = hexy(p.c, p.a * 0.7);
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(-p.r, 0);
+    ctx.lineTo(p.r, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSnowflake(p) {
+    var r = p.r * 1.25;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.beginPath();
+    for (var i = 0; i < 6; i++) {
+      var a0 = Math.PI / 3 * i - Math.PI / 2;
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
+      ctx.moveTo(Math.cos(a0) * r * 0.55, Math.sin(a0) * r * 0.55);
+      ctx.lineTo(Math.cos(a0 + 0.55) * r * 0.8, Math.sin(a0 + 0.55) * r * 0.8);
+      ctx.moveTo(Math.cos(a0) * r * 0.55, Math.sin(a0) * r * 0.55);
+      ctx.lineTo(Math.cos(a0 - 0.55) * r * 0.8, Math.sin(a0 - 0.55) * r * 0.8);
+    }
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(0.5, r * 0.5);
+    ctx.strokeStyle = "rgba(140,170,230," + (p.a * 0.50) + ")";
+    ctx.stroke();
+    ctx.lineWidth = Math.max(0.35, r * 0.22);
+    ctx.strokeStyle = "rgba(255,255,255," + p.a + ")";
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function loop(t) {
+    ctx.clearRect(0, 0, W, H);
+    var s = season;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (s === 'winter') {
+        var depth = p.r / 5.0;
+        p.y += p.s * (0.7 + depth * 1.9);
+        p.x += Math.sin(t / 1200 + p.ph) * (0.5 + depth * 0.9) - (0.15 + depth * 0.35);
+        p.rot += p.vr * 0.5;
+        if (p.k < 0.38) {
+          var gg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.7);
+          gg.addColorStop(0, "rgba(255,255,255," + p.a + ")");
+          gg.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 1.7, 0, 6.283);
+          ctx.fill();
+        } else {
+          drawSnowflake(p);
+        }
+      } else if (s === 'spring') {
+        p.y += p.s * 0.85;
+        p.x += Math.sin(t / 1100 + p.ph) * 1.4 + 0.45;
+        p.rot += p.vr;
+        if (p.k < 0.55) {
+          drawFlower(p);
+        } else {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot + t / 3000);
+          ctx.fillStyle = hexy(p.c, p.a * 0.85);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r, p.r * 0.5, 0, 0, 6.283);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (s === 'summer') {
+        p.y += Math.sin(t / 700 + p.ph) * 0.5 - 0.25;
+        p.x += Math.cos(t / 900 + p.ph) * 0.9;
+        var tw = 0.35 + 0.65 * Math.abs(Math.sin(t / 600 + p.ph));
+        var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3);
+        g.addColorStop(0, hexy(p.c, p.a * tw));
+        g.addColorStop(1, hexy(p.c, 0));
+        ctx.beginPath();
+        ctx.fillStyle = g;
+        ctx.arc(p.x, p.y, p.r * 3, 0, 6.283);
+        ctx.fill();
+      } else {
+        p.y += p.s * 1.3;
+        p.x += Math.sin(t / 800 + p.ph) * 1.7 - 0.6;
+        p.rot += p.vr;
+        drawLeaf(p);
+      }
+      if (p.y > H + 30 || p.x < -40 || p.x > W + 40) {
+        parts[i] = makeP(s === 'summer');
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  updateUI();
+
+  requestAnimationFrame(loop);
+})();
+</script>
+
+
+
+
+<div id="moonScene" aria-hidden="true">
+  <svg class="moon" viewBox="0 0 100 100">
+    <defs>
+      <linearGradient id="moonGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff4c9"/>
+        <stop offset=".55" stop-color="#f2d383"/>
+        <stop offset="1" stop-color="#d9b055"/>
+      </linearGradient>
+      <mask id="moonCut">
+        <circle cx="50" cy="50" r="41" fill="#fff"/>
+        <circle cx="64" cy="38" r="35" fill="#000"/>
+      </mask>
+    </defs>
+    <circle cx="50" cy="50" r="41" fill="url(#moonGrad)" mask="url(#moonCut)"/>
+  </svg>
+  <div class="hang h1"><span></span></div>
+  <div class="hang h2"><span></span></div>
+  <div class="hang h3"><span></span></div>
+  <span class="st" style="left:152px;top:30px;animation-delay:.1s"></span>
+  <span class="st" style="left:252px;top:40px;animation-delay:.7s"></span>
+  <span class="st" style="left:272px;top:122px;animation-delay:1.2s;width:2px;height:2px"></span>
+  <span class="st" style="left:122px;top:132px;animation-delay:1.8s;width:2px;height:2px"></span>
+  <span class="st" style="left:190px;top:120px;animation-delay:2.2s"></span>
+</div>
+
+</body>
+</html>
